@@ -2035,6 +2035,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     [/signups? not allowed|signup.*disabled/i, 'Les comptes sont créés uniquement sur invitation d’un administrateur.'],
     [/password should be at least/i, 'Le mot de passe doit contenir au moins 8 caractères.'],
     [/rate limit|too many/i, 'Trop de tentatives. Patientez quelques minutes.'],
+    [/aal2/i, 'Saisissez d’abord le code à 6 chiffres de votre appli d’authentification.'],
     [/same password|different from the old/i, 'Choisissez un mot de passe différent de l’ancien.'],
   ];
   const frError = err => FR_ERRORS.find(([re]) => re.test(err?.message || ''))?.[1] || err?.message || 'Erreur inconnue';
@@ -2052,12 +2053,20 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) authMessage(frError(error));
       } else { // nouveau mot de passe (récupération ou invitation)
-        const { error } = await sb.auth.updateUser({ password });
-        if (error) authMessage(frError(error));
-        else { toast('Mot de passe modifié'); history.replaceState(null, '', redirectTo()); setAuthMode('login'); handleSession((await sb.auth.getSession()).data.session); }
+        // Compte avec double vérification : Supabase exige le code à 6 chiffres avant de changer le mot de passe.
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') { mfa.pendingPassword = password; await askMfaCode(); return; }
+        await savePassword(password);
       }
     } finally { btn.disabled = false; }
   });
+  async function savePassword(password) {
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) { showAuth('form', frError(error)); return; }
+    toast('Mot de passe modifié'); history.replaceState(null, '', redirectTo()); setAuthMode('login');
+    showAuth('form');
+    await handleSession((await sb.auth.getSession()).data.session);
+  }
   $('#forgotBtn').addEventListener('click', async () => {
     const email = authForm.elements.email.value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return authMessage('Saisissez d’abord votre adresse e-mail ci-dessus.');
@@ -2069,7 +2078,18 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
 
   // ---------- Double vérification (administrateurs) ----------
   // La base refuse tout à un administrateur dont la session n'a pas validé le code (niveau aal2).
-  const mfa = { active: false, factorId: null };
+  const mfa = { active: false, factorId: null, pendingPassword: null };
+  // Code demandé avant d'enregistrer un nouveau mot de passe (lien « mot de passe oublié » d'un administrateur).
+  async function askMfaCode() {
+    const { data: factors } = await sb.auth.mfa.listFactors();
+    mfa.factorId = (factors?.totp || []).find(f => f.status === 'verified')?.id || null;
+    $('#mfaEnroll').hidden = true;
+    $('#mfaAsk').hidden = false;
+    $('#mfaCode').value = ''; mfaMsg('');
+    mfa.active = true;
+    showAuth('mfa');
+    setTimeout(() => $('#mfaCode').focus(), 50);
+  }
   const mfaMsg = (msg, ok = false) => { const el = $('#mfaMsg'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'auth-msg' + (ok ? ' ok' : ''); };
   async function mfaOk() {
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -2104,10 +2124,11 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
       const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: mfa.factorId, code });
       if (error) { $('#mfaCode').value = ''; return mfaMsg('Code incorrect. Le code change toutes les 30 secondes : saisissez celui affiché maintenant.'); }
       mfa.active = false;
+      if (mfa.pendingPassword) { const pw = mfa.pendingPassword; mfa.pendingPassword = null; await savePassword(pw); return; }
       await handleSession((await sb.auth.getSession()).data.session);
     } finally { btn.disabled = false; }
   });
-  $('#mfaLogout').addEventListener('click', () => sb.auth.signOut());
+  $('#mfaLogout').addEventListener('click', () => { mfa.pendingPassword = null; mfa.active = false; setAuthMode('login'); sb.auth.signOut(); });
 
   let sessionUserId = null;
   let landingMsg = null;

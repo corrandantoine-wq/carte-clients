@@ -50,3 +50,19 @@ test('administrateur : l’export est disponible', async ({ page }) => {
   await page.click('[data-action=manage]');
   await expect(page.locator('[data-action=export]')).toBeVisible();
 });
+
+test('administrateur : mot de passe oublié → code à 6 chiffres demandé avant d’enregistrer le nouveau mot de passe', async ({ page }) => {
+  await seed(page, { recoveryEmail: 'admin@soc.fr' });
+  await page.goto('/index.html#access_token=x&type=recovery');
+  await expect(page.locator('#authLead')).toHaveText('Choisissez votre nouveau mot de passe.');
+  await page.fill('#authForm [name=password]', 'nouveau1234');
+  await page.fill('#authForm [name=password2]', 'nouveau1234');
+  await page.click('#authSubmit');
+  await expect(page.locator('#authMfa')).toBeVisible();
+  await expect(page.locator('#mfaAsk')).toBeVisible();
+  expect(await page.evaluate(() => window.__db.users.find(u => u.email === 'admin@soc.fr').password)).toBe('motdepasse1');
+  await page.fill('#mfaCode', '123456');
+  await page.click('#mfaSubmit');
+  await expect(page.locator('#auth')).toBeHidden();
+  expect(await page.evaluate(() => window.__db.users.find(u => u.email === 'admin@soc.fr').password)).toBe('nouveau1234');
+});
