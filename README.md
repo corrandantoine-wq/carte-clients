@@ -29,7 +29,6 @@ Web app (installable sur mobile) qui affiche la **base clients commune de l'équ
 | `js/geo.js` | Services IGN : géocodage des adresses (unitaire et par lot), itinéraires |
 | `js/importer.js` | Import ERP : lecture CSV ou Excel, reconnaissance des colonnes, préparation |
 | `js/icons.js` | Icônes |
-| `demo/` | Démonstration avec des données fictives |
 | `entreprises/` | Espaces des entreprises clientes (`modele/`, `espace.js`) et `outils/nouvelle_entreprise.py` |
 | `js/tournee.js` | Tournées : ordre de visite optimisé, durée de chaque tronçon |
 | `js/enregistreur.js` | Enregistrement audio des rendez-vous, sauvegarde sur le téléphone et file d'envoi |
@@ -109,9 +108,6 @@ La clé « anon » est faite pour être publique. Ne mettez **jamais** la clé *
 3. **Premier administrateur** : Supabase → *Authentication → Users → Invite user* avec votre adresse (déjà déclarée admin à l'étape 2 de l'installation). Suivez le lien reçu pour choisir votre mot de passe.
 4. Menu ☰ → **Gérer la base clients** → **Collaborateurs** : saisissez l'adresse d'un collègue et cliquez sur **Inviter**. Il reçoit un e-mail pour choisir son mot de passe. Le bouton ✉ renvoie l'invitation si besoin.
 4. Menu ☰ → **Gérer la base clients** → **Champs HubSpot affichés** : cochez les informations du CRM à montrer sur les fiches.
-
-## Démonstration
-`https://corrandantoine-wq.github.io/carte-clients/demo/` : la vraie interface avec **42 entreprises fictives autour de Lyon**, une position simulée (Lyon Part-Dieu) et une connexion automatique. Rien n'est relié à une vraie base : tout reste dans le navigateur et disparaît à la fermeture. Idéal pour filmer la vidéo de présentation ou montrer l'appli à un prospect. Fichiers : `demo/`.
 
 ## Héberger une nouvelle entreprise cliente
 Chaque entreprise a **son propre projet Supabase** (aucun lien entre les données) et **son adresse** : `https://corrandantoine-wq.github.io/carte-clients/entreprises/<nom>/`. Le code de l'appli est le même pour tous : une mise à jour profite à toutes les entreprises.
