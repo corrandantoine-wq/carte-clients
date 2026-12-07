@@ -19,6 +19,12 @@
     db.users.push({ id: 'u-' + email, email, password: null, confirmed: true });
     session = { user: { id: 'u-' + email, email } };
   }
+  // Arrivée par un lien « mot de passe oublié » : session de niveau aal1, sans le code à 6 chiffres.
+  if (/type=recovery/.test(location.hash) && window.__SEED__?.recoveryEmail) {
+    const u = db.users.find(x => x.email === window.__SEED__.recoveryEmail);
+    session = { user: { id: u.id, email: u.email }, aal: 'aal1' };
+    db.recoveryLanding = true;
+  }
   const emit = (ev, s) => listeners.forEach(cb => cb(ev, s));
   const uid = () => session?.user.id;
   const isAdmin = () => session?.aal === 'aal2' && db.members.some(m => m.email === session?.user.email && m.role === 'admin');
@@ -163,7 +169,7 @@
         { name: 'hubspot_owner_id', label: 'Propriétaire' }] } };
     } },
     auth: {
-      onAuthStateChange(cb) { listeners.push(cb); setTimeout(() => cb('INITIAL_SESSION', session), 0); return { data: { subscription: { unsubscribe() {} } } }; },
+      onAuthStateChange(cb) { listeners.push(cb); setTimeout(() => cb(db.recoveryLanding ? 'PASSWORD_RECOVERY' : 'INITIAL_SESSION', session), 0); return { data: { subscription: { unsubscribe() {} } } }; },
       async getSession() { return { data: { session } }; },
       async signInWithPassword({ email, password }) {
         const u = db.users.find(x => x.email === email && x.password === password);
@@ -197,7 +203,13 @@
           return { data: {}, error: null };
         },
       },
-      async updateUser({ password }) { const u = db.users.find(x => x.id === uid()); if (u) u.password = password; return { error: null }; },
+      async updateUser({ password }) {
+        const u = db.users.find(x => x.id === uid());
+        // Comme Supabase : compte avec double vérification → code exigé avant de changer le mot de passe.
+        if ((u?.factors || []).some(f => f.status === 'verified') && session?.aal !== 'aal2')
+          return { error: { message: 'AAL2 session is required to update email or password when MFA is enabled.' } };
+        if (u) u.password = password; return { error: null };
+      },
     },
   };
   window.supabase = { createClient: () => client };
