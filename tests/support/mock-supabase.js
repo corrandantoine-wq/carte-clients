@@ -158,6 +158,8 @@
           return { data: { visite: { ...v } } };
         }
       }
+      // Comme la vraie passerelle : « pas configuré » tant que le jeton manque (seed hubspotOn pour le brancher).
+      if (body.action === 'search' && !body.q) return window.__SEED__?.hubspotOn ? { data: { results: [] } } : { data: { error: "HubSpot n'est pas encore configuré (secret HUBSPOT_TOKEN manquant)." } };
       if (body.action === 'search') return { data: { results: [
         { id: '1001', name: body.q + ' (HubSpot)', detail: '12 rue de Rivoli, 75004 Paris · dupont.fr' },
         { id: '1002', name: body.q + ' Lyon', detail: '69007 Lyon' }] } };

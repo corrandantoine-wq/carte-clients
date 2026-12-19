@@ -22,7 +22,7 @@ test.describe('téléphone tenu à l’horizontale', () => {
   test('le menu défile jusqu’en bas et tous ses boutons sont accessibles', async ({ page }) => {
     await seed(page, { members: [{ email: LONG, role: 'user' }] });
     await login(page);
-    await page.click('#menuBtn');
+    await page.click('#userBtn');
     const menu = await page.locator('#menu').boundingBox();
     expect(menu.y + menu.height).toBeLessThanOrEqual(page.viewportSize().height); // le menu tient dans l'écran
     await page.locator('[data-action=logout]').scrollIntoViewIfNeeded();

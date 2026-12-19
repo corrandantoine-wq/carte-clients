@@ -143,7 +143,7 @@ test('mes comptes rendus : liste de la semaine, clients à revoir, export réser
       { id: 'v2', client_id: 'c', user_id: 'u-bob', user_email: 'bob@soc.fr', at: old, type: 'appel', resultat: 'relance', notes: '', hubspot_statut: 'aucun' }],
   });
   await login(page, 'bob@soc.fr');
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
   await page.click('[data-action=reports]');
   await expect(page.locator('#reportsList li[data-client]')).toHaveCount(1);
   await expect(page.locator('#reportsList')).toContainText('Commande passée');

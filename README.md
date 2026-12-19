@@ -13,12 +13,13 @@ Web app (installable sur mobile) qui affiche la **base clients commune de l'équ
 - **Import depuis un ERP** (CSV ou Excel) avec correspondance des colonnes, mise à jour par code client et géocodage par lot. Export CSV.
 - **Corbeille** : supprimer un client le met à la corbeille (bouton « Annuler » immédiat). Tout collaborateur peut restaurer ; seul un admin supprime définitivement.
 - **Secteurs** : chaque client peut avoir un commercial attitré. Filtre « Mes clients » ; l'admin attribue les clients et filtre par commercial ; un commercial peut prendre un client libre ou rendre les siens.
-- **Comptes rendus de visite** : bouton « Compte rendu » sur chaque fiche (visite ou appel, résultat, notes, date de relance). Le compte rendu est rattaché au **rendez-vous planifié dans HubSpot** (le plus proche de maintenant est proposé ; sinon un rendez-vous est créé) et écrit dans ses notes. Historique des visites sur la fiche, « vu il y a … » dans la liste, menu ☰ → **Mes comptes rendus** (semaine, clients à revoir depuis 30 jours, export CSV pour les admins).
+- **Bouton HubSpot** : dès que HubSpot est branché (secret `HUBSPOT_TOKEN`), le bouton **HubSpot** de la fiche ouvre le client dans HubSpot (ou propose de le relier). « Compte rendu » passe alors dans **Plus**.
+- **Comptes rendus de visite** : bouton « Compte rendu » sur chaque fiche (visite ou appel, résultat, notes, date de relance). Le compte rendu est rattaché au **rendez-vous planifié dans HubSpot** (le plus proche de maintenant est proposé ; sinon un rendez-vous est créé) et écrit dans ses notes. Historique des visites sur la fiche, « vu il y a … » dans la liste, menu (vos initiales, en haut à droite) → **Mes comptes rendus** (semaine, clients à revoir depuis 30 jours, export CSV pour les admins).
 - **Enregistrement du rendez-vous** : bouton 🎙 dans le compte rendu, **uniquement après avoir coché « Le client a accepté d'être enregistré »** (l'heure de cet accord est conservée). Le son est joint au rendez-vous HubSpot (fichier privé, écoutable par toute l'équipe depuis l'appli ou HubSpot, **supprimé automatiquement après 6 mois**). Pendant l'enregistrement, l'écran reste allumé et le son est sauvegardé sur le téléphone toutes les 5 s : un enregistrement interrompu est proposé à la réouverture. Sans réseau, l'envoi part tout seul au retour du réseau.
   - ⚠️ Le téléphone doit rester **déverrouillé, l'appli à l'écran** : sinon le téléphone coupe le micro (limite des applis web, surtout sur iPhone). Compter ~14 Mo par heure.
-- **Tournées** : fiche client → **Plus** → **Ajouter à ma tournée** (25 étapes maximum). Menu ☰ → **Ma tournée** : trajet complet sur la carte, km et temps de chaque tronçon (IGN, hors trafic), heure d'arrivée à la dernière étape, bouton **Optimiser** (ordre le plus court depuis votre position), ordre modifiable à la main. **Démarrer** passe en mode tournée : étape en cours avec Itinéraire, Appeler, Compte rendu, puis « Faite · suivante » ou « Passer ». Les tournées peuvent être **enregistrées** pour être réutilisées (« Tournée du mardi ») ; les tournées terminées sont gardées dans l'historique. Chacun ne voit que ses tournées (l'admin voit celles de l'équipe).
+- **Tournées** : fiche client → **Plus** → **Ajouter à ma tournée** (25 étapes maximum). Menu (vos initiales, en haut à droite) → **Ma tournée** : trajet complet sur la carte, km et temps de chaque tronçon (IGN, hors trafic), heure d'arrivée à la dernière étape, bouton **Optimiser** (ordre le plus court depuis votre position), ordre modifiable à la main. **Démarrer** passe en mode tournée : étape en cours avec Itinéraire, Appeler, Compte rendu, puis « Faite · suivante » ou « Passer ». Les tournées peuvent être **enregistrées** pour être réutilisées (« Tournée du mardi ») ; les tournées terminées sont gardées dans l'historique. Chacun ne voit que ses tournées (l'admin voit celles de l'équipe).
 - **Historique** : chaque création, modification, suppression et restauration est enregistrée (qui, quand, ancienne et nouvelle valeur), consultable sur la fiche.
-- **Administration** (menu ☰ → **Gérer la base clients**) : gérer les collaborateurs, choisir les champs HubSpot affichés, exporter la base, vider la base. Le menu principal ne garde que l'usage quotidien.
+- **Administration** (menu (vos initiales, en haut à droite) → **Gérer la base clients**) : gérer les collaborateurs, choisir les champs HubSpot affichés, exporter la base, vider la base. Le menu principal ne garde que l'usage quotidien.
 
 ## Architecture
 | Élément | Rôle |
@@ -106,8 +107,8 @@ La clé « anon » est faite pour être publique. Ne mettez **jamais** la clé *
 1. Publiez (fusion dans `main` → GitHub Pages).
 2. **Désactivez les inscriptions** : Supabase → *Authentication → Sign In / Providers* → décochez **Allow new users to sign up**.
 3. **Premier administrateur** : Supabase → *Authentication → Users → Invite user* avec votre adresse (déjà déclarée admin à l'étape 2 de l'installation). Suivez le lien reçu pour choisir votre mot de passe.
-4. Menu ☰ → **Gérer la base clients** → **Collaborateurs** : saisissez l'adresse d'un collègue et cliquez sur **Inviter**. Il reçoit un e-mail pour choisir son mot de passe. Le bouton ✉ renvoie l'invitation si besoin.
-4. Menu ☰ → **Gérer la base clients** → **Champs HubSpot affichés** : cochez les informations du CRM à montrer sur les fiches.
+4. Menu (vos initiales, en haut à droite) → **Gérer la base clients** → **Collaborateurs** : saisissez l'adresse d'un collègue et cliquez sur **Inviter**. Il reçoit un e-mail pour choisir son mot de passe. Le bouton ✉ renvoie l'invitation si besoin.
+4. Menu (vos initiales, en haut à droite) → **Gérer la base clients** → **Champs HubSpot affichés** : cochez les informations du CRM à montrer sur les fiches.
 
 ## Héberger une nouvelle entreprise cliente
 Chaque entreprise a **son propre projet Supabase** (aucun lien entre les données) et **son adresse** : `https://corrandantoine-wq.github.io/carte-clients/entreprises/<nom>/`. Le code de l'appli est le même pour tous : une mise à jour profite à toutes les entreprises.
@@ -142,7 +143,7 @@ bash outils/restaurer.sh sauvegarde-AAAA-MM-JJ.tar.gz.gpg "CHAÎNE_DE_CONNEXION"
 Le script demande la phrase secrète, affiche le contenu, puis demande confirmation avant de **remplacer** les données de l'appli. Si le projet Supabase a été recréé, il restaure aussi les comptes. Il nécessite PostgreSQL 17 et `gpg`. Ce scénario est vérifié par les tests automatiques (`tests/db/sauvegarde.sh`).
 
 ## Importer la base clients (ERP, CSV, Excel)
-Menu ☰ → **Gérer la base clients** → **Importer un fichier**. Formats acceptés :
+Menu (vos initiales, en haut à droite) → **Gérer la base clients** → **Importer un fichier**. Formats acceptés :
 - **CSV**, séparé par `;` ou `,`. L'encodage UTF-8 ou Windows est détecté automatiquement.
 - **Excel** (`.xlsx`, `.xls`) : la première feuille est lue.
 
