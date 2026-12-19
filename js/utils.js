@@ -37,8 +37,6 @@ export function initials(name) {
   const words = String(name || '?').split(/[\s'’\-.@_]+/).filter(w => w && !STOP.has(w.toLowerCase()));
   return ((words[0]?.[0] || '?') + (words[1]?.[0] || '')).toUpperCase();
 }
-export const PALETTE = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#4f46e5', '#b45309', '#0d9488', '#c026d3'];
-export function colorFor(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
 
 // Normalise un nom de colonne : minuscules, sans accents ni ponctuation.
 export const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

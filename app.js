@@ -1,7 +1,7 @@
 /* Carte Clients — base clients commune sur une carte, avec suivi de la position
  * en temps réel, comptes collaborateurs (Supabase), favoris personnels et
  * données HubSpot sur chaque fiche. */
-import { esc, num, hasPos, fullAddress, sleep, haversine, fmtDist, fmtEta, fmtDuration, initials, colorFor, norm, routeUrl, wazeUrl, telUrl } from './js/utils.js';
+import { esc, num, hasPos, fullAddress, sleep, haversine, fmtDist, fmtEta, fmtDuration, initials, norm, routeUrl, wazeUrl, telUrl } from './js/utils.js';
 import { I } from './js/icons.js';
 import { geocode, geocodeBatch, fetchRoute } from './js/geo.js';
 import { FIELDS, mappingKey, guessMapping, readTable, planImport } from './js/importer.js';
@@ -55,7 +55,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
   // Itinéraire avec l'appli de navigation choisie (Waze par défaut, Google Maps possible).
   const NAV_NAMES = { waze: 'Waze', gmaps: 'Google Maps' };
   const navUrl = (c, app = settings.nav) => (app === 'gmaps' ? routeUrl(c) : wazeUrl(c));
-  const avatar = c => `<div class="avatar" style="background:${colorFor(c.nom)}">${esc(initials(c.nom))}</div>`;
+  const avatar = c => `<div class="avatar">${esc(initials(c.nom))}</div>`;
 
   let toastTimer;
   // Notification ; action facultative : { label: 'Annuler', run: () => … }.
@@ -195,8 +195,8 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
 
   // Ma position : point pulsant + cône de direction + cercle de précision + rayon.
   const meMarker = L.marker([0, 0], { icon: L.divIcon({ className: 'me-wrap', html: '<div class="me"><div class="me-cone"></div><div class="me-pulse"></div><div class="me-dot"></div></div>', iconSize: [22, 22] }), zIndexOffset: 3000, interactive: false });
-  const accCircle = L.circle([0, 0], { radius: 0, stroke: false, fillColor: '#1a73ff', fillOpacity: 0.12, interactive: false });
-  const radiusCircle = L.circle([0, 0], { radius: 0, color: '#2563eb', weight: 2, opacity: 0.8, dashArray: '8 8', fillColor: '#2563eb', fillOpacity: 0.07, interactive: false });
+  const accCircle = L.circle([0, 0], { radius: 0, stroke: false, fillColor: '#0a66e8', fillOpacity: 0.12, interactive: false });
+  const radiusCircle = L.circle([0, 0], { radius: 0, color: '#0a66e8', weight: 1.5, opacity: 0.35, fillColor: '#0a66e8', fillOpacity: 0.06, interactive: false });
 
   // ---------- Bottom sheet ----------
   const root = document.documentElement, sheet = $('#sheet');
@@ -266,11 +266,11 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     $('#chips').innerHTML =
       // Un seul bouton pour le rayon (liste déroulante du téléphone) au lieu de 8 pastilles.
       `<select class="chip chip-select radius-sel${settings.radius ? ' on' : ''}" id="radiusSel" aria-label="Rayon de recherche">
-         ${RADII.map(r => `<option value="${r}"${settings.radius === r ? ' selected' : ''}>${r ? `Rayon : ${r} km` : 'Rayon : tous'}</option>`).join('')}</select>` +
+         ${RADII.map(r => `<option value="${r}"${settings.radius === r ? ' selected' : ''}>${r ? `${r} km` : 'Partout'}</option>`).join('')}</select>` +
       `<button class="chip fav" data-fav aria-pressed="${settings.favOnly}">${I.star}Favoris${favorites.size ? ` · ${favorites.size}` : ''}</button>` +
       (isAdmin
         ? `<select class="chip chip-select${settings.owner ? ' on' : ''}" id="ownerSel" aria-label="Filtrer par commercial">
-             <option value="">Tous les commerciaux</option><option value="me">Mes clients</option><option value="none">Non attribués</option>
+             <option value="">Toute l’équipe</option><option value="me">Mes clients</option><option value="none">Non attribués</option>
              ${memberEmails.filter(e => e !== myEmail()).map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</select>`
         : `<button class="chip fav mine" data-mine aria-pressed="${settings.owner === 'me'}">${I.user}Mes clients</button>`);
     const sel = $('#ownerSel');
@@ -337,7 +337,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     const fr = v => v.toLocaleString('fr-FR');
     $('#subtitle').textContent = query ? `${fr(rows.length)} client${s(rows.length)} trouvé${s(rows.length)}`
       : !me ? `${fr(settings.favOnly ? favorites.size : total)} ${scope}${s(settings.favOnly ? favorites.size : total)} · ${watchId == null ? 'position indisponible' : 'recherche de votre position…'}`
-      : settings.radius ? `${fr(nearCount)} ${scope}${s(nearCount)} à moins de ${settings.radius} km · ${fr(settings.favOnly ? favorites.size : total)} au total`
+      : settings.radius ? `${fr(nearCount)} ${scope}${s(nearCount)} à moins de ${settings.radius} km`
       : `${fr(rows.length)} ${scope}${s(rows.length)} · triés par distance`;
 
     const list = $('#list');
@@ -354,20 +354,14 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
             '<div><button class="btn ghost" data-empty="wider">Élargir le rayon</button></div>');
       return;
     }
-    list.innerHTML = rows.slice(0, MAX_LIST).map(({ c, d, near }) => `
+    list.innerHTML = rows.slice(0, MAX_LIST).map(({ c, d }) => `
       <li class="item" data-id="${esc(c.id)}">
         ${avatar(c)}
         <div class="info">
           <div class="name">${esc(c.nom)}${favorites.has(c.id) ? `<span class="star" title="Favori">${I.star}</span>` : ''}${c.assigned_to && c.assigned_to === myEmail() ? '<span class="badge mine">vous</span>' : ''}${hasPos(c) ? '' : '<span class="badge">non localisé</span>'}</div>
-          <div class="addr">${esc(fullAddress(c) || c.telephone || '')}</div>
+          <div class="addr">${d != null ? `<span class="dist">${fmtDist(d)}</span> · ` : ''}${lastVisit.has(c.id) ? `${seenHtml(c)} · ` : ''}${esc(fullAddress(c) || c.telephone || '')}</div>
         </div>
-        <div class="meta">
-          <span class="dist${near ? ' near' : ''}">${fmtDist(d)}</span>${seenHtml(c)}
-          <div class="quick">
-            ${c.telephone ? `<a href="${esc(telUrl(c))}" aria-label="Appeler">${I.phone}</a>` : ''}
-            <a href="${esc(navUrl(c))}" target="_blank" rel="noopener" aria-label="Itinéraire avec ${NAV_NAMES[settings.nav]}">${I.route}</a>
-          </div>
-        </div>
+        <div class="quick"><a href="${esc(navUrl(c))}" target="_blank" rel="noopener" aria-label="Itinéraire avec ${NAV_NAMES[settings.nav]}">${I.route}</a></div>
       </li>`).join('') + (rows.length > MAX_LIST ? `<li class="empty">… et ${rows.length - MAX_LIST} autres. Affinez la recherche.</li>` : '');
   }
 
@@ -419,7 +413,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
   // Distance et temps estimé jusqu'au client (mis à jour seul quand on se déplace).
   function etaHtml(c) {
     const d = distTo(c);
-    return d != null ? `<div class="d-eta"><span class="big${inRadius(d) ? '' : ' far'}">${fmtDist(d)}</span><span class="muted">≈ ${fmtEta(d)} en voiture (estimation)</span></div>`
+    return d != null ? `<div class="d-eta"><span class="big">${fmtDist(d)}</span><span class="muted">· environ ${fmtEta(d)} en voiture</span></div>`
       : hasPos(c) ? '' : `<div class="d-eta"><span class="muted">Ce client n'est pas encore localisé sur la carte.</span></div>`;
   }
   function updateDetailEta() {
@@ -435,37 +429,37 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     const fav = favorites.has(c.id);
     $('#favBtn').setAttribute('aria-pressed', fav);
     $('#favBtn').setAttribute('aria-label', fav ? 'Retirer des favoris' : 'Ajouter aux favoris');
-    const row = (icon, label, val, href) => !val ? '' : href
-      ? `<a class="d-row" href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${icon}<div><div class="lbl">${label}</div><div class="val">${esc(val)}</div></div></a>`
-      : `<div class="d-row">${icon}<div><div class="lbl">${label}</div><div class="val">${esc(val)}</div></div></div>`;
+    const row = (label, val, href) => !val ? '' : href
+      ? `<a class="d-row" href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><div><div class="lbl">${label}</div><div class="val">${esc(val)}</div></div></a>`
+      : `<div class="d-row"><div><div class="lbl">${label}</div><div class="val">${esc(val)}</div></div></div>`;
     $('#detail').innerHTML = `
-      <div class="d-head">${avatar(c)}<div><h2>${esc(c.nom)}</h2><div class="sub">${esc([c.code_postal, c.ville].filter(Boolean).join(' ') || 'Client')}</div></div></div>
+      <div class="d-head"><h2>${esc(c.nom)}</h2></div>
       <div id="dEta">${etaHtml(c)}</div>
       <div class="d-actions">
         <a class="act primary" href="${esc(navUrl(c))}" target="_blank" rel="noopener" data-nav>${I.route}Itinéraire</a>
         <a class="act${c.telephone ? '' : ' disabled'}" href="${c.telephone ? esc(telUrl(c)) : '#'}">${I.phone}Appeler</a>
-        <button class="act" data-act="cr">${I.note}Compte rendu</button>
+        ${hsOn() ? hsButton(c) : `<button class="act" data-act="cr">${I.note}Compte rendu</button>`}
         <button class="act more" data-act="more" aria-label="Autres actions">${I.more}Plus</button>
       </div>
       <div class="d-rows">
-        ${row(I.pin, 'Adresse', fullAddress(c), fullAddress(c) ? routeUrl(c) : null)}
-        ${row(I.phone, 'Téléphone', c.telephone, c.telephone ? telUrl(c) : null)}
-        ${row(I.mail, 'E-mail', c.email, c.email ? `mailto:${c.email}` : null)}
-        ${row(I.note, 'Notes', c.notes)}
-        ${row(I.users, 'Code client', c.code_client)}
-        <div class="d-row owner-row">${I.user}<div class="grow"><div class="lbl">Commercial attitré</div>${isAdmin ? '' : `<div class="val">${c.assigned_to ? (c.assigned_to === myEmail() ? 'Vous' : esc(c.assigned_to)) : 'Non attribué'}</div>`}</div>
+        ${row('Adresse', fullAddress(c), fullAddress(c) ? routeUrl(c) : null)}
+        ${row('Téléphone', c.telephone, c.telephone ? telUrl(c) : null)}
+        ${row('E-mail', c.email, c.email ? `mailto:${c.email}` : null)}
+        ${row('Notes', c.notes)}
+        ${row('Code client', c.code_client)}
+        <div class="d-row owner-row"><div class="grow"><div class="lbl">Commercial attitré</div>${isAdmin ? '' : `<div class="val">${c.assigned_to ? (c.assigned_to === myEmail() ? 'Vous' : esc(c.assigned_to)) : 'Non attribué'}</div>`}</div>
           ${isAdmin ? `<select class="owner-select" data-assign aria-label="Attribuer à">
               <option value="">Non attribué</option>${[...new Set([...memberEmails, c.assigned_to].filter(Boolean))].map(e => `<option value="${esc(e)}"${e === c.assigned_to ? ' selected' : ''}>${e === myEmail() ? 'Moi' : esc(e)}</option>`).join('')}</select>`
           : !c.assigned_to ? '<button class="btn ghost small" data-act="take">Je m’en occupe</button>'
           : c.assigned_to === myEmail() ? '<button class="btn ghost small" data-act="release">Ne plus m’en occuper</button>' : ''}
         </div>
       </div>
-      <div class="visits"><div class="visits-head">${I.note}Visites et comptes rendus</div><div id="visitsBody">${visitsCache.has(c.id) ? visitsHtml(c.id) : '<div class="skeleton"></div>'}</div></div>
+      <div class="visits"><div class="visits-head">Visites</div><div id="visitsBody">${visitsCache.has(c.id) ? visitsHtml(c.id) : '<div class="skeleton"></div>'}</div></div>
       <div id="crm" class="crm">${crmHtml(c)}</div>
-      <details class="hist" id="hist"><summary>${I.note}Historique des modifications</summary><div class="hist-body" id="histBody"></div></details>
+      <details class="hist" id="hist"><summary>Historique des modifications</summary><div class="hist-body" id="histBody"></div></details>
       <div class="d-foot">
-        <button class="btn ghost" data-act="edit">${I.edit}Modifier</button>
-        ${canDelete(c) ? `<button class="btn danger" data-act="delete">${I.trash}Supprimer</button>` : ''}
+        <button class="btn ghost" data-act="edit">Modifier</button>
+        ${canDelete(c) ? `<button class="btn danger" data-act="delete">Supprimer</button>` : ''}
       </div>`;
     if (keepHist != null) { $('#hist').open = true; $('#histBody').innerHTML = keepHist; }
     if (c.hubspot_id) loadCrm(c);
@@ -493,7 +487,6 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     updateMarkerStates();
   }
   $('#backBtn').addEventListener('click', () => { closeDetail(); if (tourReturn) { tourReturn = false; openTour(); } });
-  $('#closeBtn').addEventListener('click', () => { tourReturn = false; closeDetail(); if (!isDesktop()) setSnap('peek'); });
   map.on('click', () => { if (selectedId && !inRoute()) closeDetail(); });
 
   $('#detail').addEventListener('click', async e => {
@@ -512,6 +505,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
       try { await updateClient(c.id, { assigned_to: act === 'take' ? myEmail() : null }); renderDetail(); renderList(); toast(act === 'take' ? 'Client ajouté à votre secteur' : 'Client retiré de votre secteur', 2000); } catch {}
     }
     if (act === 'hs-link') openHubspotLink(c);
+    if (act === 'hs-open') hsOpenRetry(c);
     if (act === 'hs-unlink' && confirm('Retirer le lien avec la fiche HubSpot ?')) {
       await updateClient(c.id, { hubspot_id: null }); renderDetail();
     }
@@ -531,6 +525,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     const li = (attrs, icon, t, s = '') => `<li ${attrs}><span class="ai">${icon}</span><div class="grow"><div class="t">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div></li>`;
     $('#moreTitle').textContent = c.nom;
     $('#moreList').innerHTML = [
+      hsOn() ? li('class="click" data-more="cr"', I.note, 'Compte rendu', 'Noter une visite ou un appel') : '',
       hasPos(c) ? li('class="click" data-more="tour"', I.route, inTourList(c.id) ? 'Retirer de ma tournée' : 'Ajouter à ma tournée',
         inTourList(c.id) ? `Étape ${tour.ids.indexOf(c.id) + 1} sur ${tour.ids.length}` : tour.ids.length ? `${tour.ids.length} étape${tour.ids.length > 1 ? 's' : ''} déjà prévue${tour.ids.length > 1 ? 's' : ''}` : 'Préparez votre tournée client par client') : '',
       hasPos(c) ? li('class="click" data-more="route"', I.ab, 'Temps de trajet', 'Depuis ma position ou un autre client') : '',
@@ -550,6 +545,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
       return;
     }
     moreDlg.close();
+    if (act === 'cr' && c) openCr(c);
     if (act === 'tour' && c) toggleTour(c.id);
     if (act === 'route' && c) openRoute({ id: c.id });
     if (li.dataset.href) window.open(li.dataset.href, act === 'mail' ? '_self' : '_blank', 'noopener');
@@ -585,6 +581,34 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     if (data?.error) throw new Error(data.error);
     return data;
   }
+  // Bouton « HubSpot » : affiché seulement quand HubSpot est branché (sinon « Compte rendu » garde sa place).
+  // L'adresse de base des fiches est retenue par espace entreprise : le bouton est un vrai lien, ouvert tout de suite.
+  const HS_KEY = `carte-clients:hubspot:${cfg.supabaseUrl || ''}`;
+  const hsState = Object.assign({ on: false, base: '' }, load(HS_KEY, {}));
+  const hsOn = () => hsState.on;
+  function setHs(patch) {
+    if (Object.keys(patch).every(k => hsState[k] === patch[k])) return;
+    Object.assign(hsState, patch); store(HS_KEY, hsState);
+    if (selectedId) renderDetail();
+    if (inTour()) renderTour();
+  }
+  // HubSpot est-il branché ? (recherche vide : la passerelle répond sans interroger HubSpot)
+  async function checkHubspot() {
+    try { await hubspot('search', { q: '' }); setHs({ on: true }); }
+    catch (e) { if (/configuré/.test(e.message)) setHs({ on: false }); } // panne réseau : on garde le dernier état connu
+  }
+  function hsButton(c) {
+    if (!c.hubspot_id) return `<button class="act" data-act="hs-link">${I.link}Relier HubSpot</button>`;
+    if (hsState.base) return `<a class="act" data-hs-open href="${esc(hsState.base + encodeURIComponent(c.hubspot_id))}" target="_blank" rel="noopener">${I.open}HubSpot</a>`;
+    loadCrm(c); // première utilisation sur ce téléphone : on demande l'adresse des fiches
+    return `<button class="act" data-act="hs-open">${I.open}HubSpot</button>`;
+  }
+  // Adresse pas encore connue : on patiente, ou on réessaie après une erreur.
+  function hsOpenRetry(c) {
+    const st = crmCache.get(c.hubspot_id);
+    if (st?.error) { toast(`HubSpot ne répond pas : ${st.error}`, 4000); crmCache.delete(c.hubspot_id); } else toast('Connexion à HubSpot…', 1500);
+    loadCrm(c);
+  }
   function crmHtml(c) {
     const head = (extra = '') => `<div class="crm-head"><span class="hs-logo">H</span>Données HubSpot${extra}</div>`;
     if (!c.hubspot_id) {
@@ -597,7 +621,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
       <div class="crm-foot"><button data-act="hs-retry">Réessayer</button>&nbsp;&nbsp;<button data-act="hs-unlink">Délier</button></div>`;
     const d = st.data;
     const rows = d.fields.map(f => `<div class="crm-row"><span class="k">${esc(f.label)}</span><span class="v">${esc(f.value || '—')}</span></div>`).join('');
-    return head(`<a href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>`) +
+    return head() +
       `<div class="crm-body">${rows || '<div class="crm-empty">Aucun champ configuré (menu → Gérer la base clients → Champs HubSpot affichés).</div>'}</div>
        <div class="crm-foot"><button data-act="hs-link">Changer</button>&nbsp;&nbsp;<button data-act="hs-unlink">Délier</button></div>`;
   }
@@ -605,7 +629,11 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     const id = c.hubspot_id, st = crmCache.get(id);
     if (st && (st.loading || Date.now() - st.at < 5 * 60_000)) return;
     crmCache.set(id, { loading: true });
-    try { crmCache.set(id, { at: Date.now(), data: await hubspot('get', { id }) }); }
+    try {
+      const data = await hubspot('get', { id });
+      crmCache.set(id, { at: Date.now(), data });
+      if (/^https:\/\//.test(data.url || '') && data.url.endsWith(`/${id}`)) setHs({ base: data.url.slice(0, -id.length) });
+    }
     catch (e) { crmCache.set(id, { at: Date.now(), error: e.message }); }
     if (selectedId === c.id && byId(c.id)?.hubspot_id === id) $('#crm').innerHTML = crmHtml(byId(c.id));
   }
@@ -637,6 +665,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     await updateClient(hsTarget, { hubspot_id: li.dataset.hs });
     hsDlg.close(); toast('Client relié à HubSpot');
     if (selectedId === hsTarget) renderDetail();
+    if (inTour()) renderTour();
   });
 
   // ---------- Comptes rendus de visite ----------
@@ -1040,7 +1069,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     const coords = geometry?.coordinates?.map(([lng, lat]) => [lat, lng]) || (stops.length > 1 || start ? [...(start ? [[start.lat, start.lng]] : []), ...stops.map(c => [c.lat, c.lng])] : []);
     if (coords.length > 1) {
       L.polyline(coords, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(tourLayer);
-      L.polyline(coords, { color: '#7c3aed', weight: 5, opacity: 0.95, interactive: false, dashArray: geometry ? null : '6 8' }).addTo(tourLayer);
+      L.polyline(coords, { color: '#0a66e8', weight: 5, opacity: 0.95, interactive: false, dashArray: geometry ? null : '6 8' }).addTo(tourLayer);
     }
     stops.forEach((c, i) => {
       const done = tour.running && tour.done.includes(c.id), cur = tour.running && i === tour.idx;
@@ -1073,7 +1102,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
           <div class="d-actions">
             <a class="act primary" href="${esc(navUrl(cur))}" target="_blank" rel="noopener">${I.route}Itinéraire</a>
             ${cur.telephone ? `<a class="act" href="${esc(telUrl(cur))}">${I.phone}Appeler</a>` : ''}
-            <button class="act" data-tour="cr">${I.note}Compte rendu</button>
+            ${hsOn() ? hsButton(cur) : `<button class="act" data-tour="cr">${I.note}Compte rendu</button>`}
           </div>
           <div class="tour-nav"><button class="btn ghost" data-tour="skip">Passer</button><button class="btn primary" data-tour="next">${left <= 1 && !tour.done.includes(cur.id) ? 'Faite · terminer' : 'Faite · suivante'}</button></div>
         </div>` : ''}
@@ -1101,6 +1130,8 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     }
     if (e.target.closest('[data-remove]') && id) { toggleTour(id); return computeTour(); }
     if (act === 'saved') return openTours();
+    const hsAct = e.target.closest('[data-act^="hs-"]')?.dataset.act, hsC = hsAct && byId(tour.ids[tour.idx]);
+    if (hsC) { if (hsAct === 'hs-link') openHubspotLink(hsC); else hsOpenRetry(hsC); return; }
     if (act === 'optim') {
       const stops = tourStops(), others = tour.ids.filter(x => !stops.some(c => c.id === x));
       const before = tour.ids.join();
@@ -1373,7 +1404,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     route.layer.clearLayers();
     const coords = geojson.coordinates.map(([lng, lat]) => [lat, lng]);
     L.polyline(coords, { color: '#ffffff', weight: 10, opacity: 0.9, interactive: false }).addTo(route.layer);
-    L.polyline(coords, { color: '#2563eb', weight: 6, opacity: 0.95, interactive: false }).addTo(route.layer);
+    L.polyline(coords, { color: '#0a66e8', weight: 6, opacity: 0.95, interactive: false }).addTo(route.layer);
     const pin = cls => L.divIcon({ className: '', html: `<div class="route-pin ${cls}">${cls.toUpperCase()}</div>`, iconSize: [30, 30] });
     L.marker([a.lat, a.lng], { icon: pin('a'), zIndexOffset: 4000, interactive: false }).addTo(route.layer);
     L.marker([b.lat, b.lng], { icon: pin('b'), zIndexOffset: 4000, interactive: false }).addTo(route.layer);
@@ -1846,7 +1877,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
       const mine = user.email.toLowerCase();
       list.innerHTML = rows.map(m => `
         <li class="member" data-email="${esc(m.email)}">
-          <div class="avatar sm" style="background:${colorFor(m.email)}">${esc(initials(m.email))}</div>
+          <div class="avatar sm">${esc(initials(m.email))}</div>
           <div class="grow"><div class="t">${esc(m.email)}${m.email === mine ? ' <span class="s">(vous)</span>' : ''}</div></div>
           <div class="member-actions">
             <select data-role ${m.email === mine ? 'disabled' : ''} aria-label="Rôle de ${esc(m.email)}">
@@ -1966,7 +1997,6 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
   const menu = $('#menu');
   const menuPage = page => { $('#menuMain').hidden = page !== 'main'; $('#menuManage').hidden = page !== 'manage'; };
   const toggleMenu = e => { e.stopPropagation(); menuPage('main'); menu.hidden = !menu.hidden; };
-  $('#menuBtn').addEventListener('click', toggleMenu);
   $('#userBtn').addEventListener('click', toggleMenu);
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
   $('#csvInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) openImport(f); e.target.value = ''; menu.hidden = true; });
@@ -2154,9 +2184,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     isAdmin = me_.role === 'admin';
     if (!isAdmin && !['', 'me'].includes(settings.owner)) { settings.owner = ''; saveSettings(); } // filtre d'admin resté sur l'appareil
     $('#userBtn').textContent = initials(user.email);
-    $('#userBtn').style.background = colorFor(user.email);
     $('#menuAvatar').textContent = initials(user.email);
-    $('#menuAvatar').style.background = colorFor(user.email);
     $('#menuEmail').textContent = user.email;
     $('#menuRole').textContent = (isAdmin ? 'Administrateur' : 'Collaborateur') + (cfg.entreprise ? ` · ${cfg.entreprise}` : '');
     document.querySelector('.admin-only').hidden = !isAdmin;
@@ -2167,6 +2195,7 @@ import { optimiser, troncons, MAX_ETAPES } from './js/tournee.js';
     subscribe();
     startWatch();
     flushPending();
+    checkHubspot();
   }
 
   // ---------- Démarrage ----------

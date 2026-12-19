@@ -18,7 +18,7 @@ test('préparer, optimiser, faire et terminer une tournée', async ({ page }) =>
   await login(page, 'bob@soc.fr');
   await page.selectOption('#radiusSel', '0');
   for (const id of ['ly', 're', 've', 'na']) await addToTour(page, id);
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
   await expect(page.locator('#tourCount')).toHaveText('4');
   await page.click('[data-action=tour]');
   await expect(page.locator('.tour-list li')).toHaveCount(4);
@@ -57,7 +57,7 @@ test('enregistrer une tournée puis la réutiliser', async ({ page }) => {
   await page.selectOption('#radiusSel', '0');
   await addToTour(page, 've');
   await addToTour(page, 'ly');
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
   await page.click('[data-action=tour]');
   await page.click('[data-tour=save]'); // nom proposé accepté (« Tournée du … »)
   await expect(page.locator('#toast')).toContainText('enregistrée');
@@ -75,7 +75,7 @@ test('depuis la tournée, ouvrir une fiche puis revenir à la tournée', async (
   await login(page, 'bob@soc.fr');
   await page.selectOption('#radiusSel', '0');
   await addToTour(page, 've');
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
   await page.click('[data-action=tour]');
   await page.click('.tour-list li .t');
   await expect(page.locator('#detail h2')).toHaveText('Client Versailles');

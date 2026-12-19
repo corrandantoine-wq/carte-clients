@@ -5,7 +5,7 @@ const client = (id, nom, ville, lat, lng) => ({ id, nom, adresse: '', code_posta
 
 test('menu : usage quotidien d’abord, gestion de la base sur une 2e page', async ({ page }) => {
   await login(page);
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
   await expect(page.locator('[data-action=add]')).toBeVisible();
   await expect(page.locator('[data-action=trash]')).toBeHidden();
   await page.click('[data-action=manage]');
@@ -15,8 +15,8 @@ test('menu : usage quotidien d’abord, gestion de la base sur une 2e page', asy
   await expect(page.locator('[data-action=add]')).toBeVisible();
   // Le menu se rouvre toujours sur sa page principale.
   await page.click('[data-action=manage]');
-  await page.click('#menuBtn');
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
+  await page.click('#userBtn');
   await expect(page.locator('[data-action=add]')).toBeVisible();
 });
 

@@ -42,7 +42,7 @@ test('favoris : ajout, filtre et retrait', async ({ page }) => {
 
 test('ajout puis modification d’un client par le formulaire', async ({ page }) => {
   await login(page);
-  await page.click('#menuBtn');
+  await page.click('#userBtn');
   await page.click('[data-action=add]');
   await page.fill('#clientForm [name=nom]', 'Nouveau Client');
   await page.fill('#clientForm [name=code_client]', 'C-42');
